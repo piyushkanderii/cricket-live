@@ -1,0 +1,8 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#081a2f">
+  <com.pedro.library.view.OpenGlView android:id="@+id/view" android:layout_width="match_parent" android:layout_height="match_parent"/>
+  <TextView android:id="@+id/link" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="12dp" android:textColor="#ffffff" android:background="#aa000000" android:text="Screen chuno"/>
+  <LinearLayout android:id="@+id/choose" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:orientation="vertical">
+    <Button android:id="@+id/land" android:layout_width="240dp" android:layout_height="wrap_content" android:text="Landscape 16:9"/>
+    <Button android:id="@+id/port" android:layout_width="240dp" android:layout_height="wrap_content" android:text="Portrait 9:16"/>
+  </LinearLayout>
+</FrameLayout>

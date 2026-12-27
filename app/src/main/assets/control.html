@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Match controller</title>
+<style>body{margin:0;padding:10px;background:#081a2f;color:#fff;font:16px system-ui}input,select,button{font:inherit;box-sizing:border-box;width:100%;padding:11px;margin:4px 0;border-radius:8px;border:0}button{background:#ffc43d;font-weight:700}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}details{border-top:1px solid #ffffff33;padding:8px 0}summary{font-weight:700;padding:6px 0}h1{margin:6px 0}label{display:block;font-size:14px}</style>
+<div id="st">Jud raha hai…</div><h1 id="score"></h1><p id="who"></p>
+<div class="g" id="pad"></div>
+<div class="g"><button id="undo">Undo</button><button id="swap">Strike badlo</button><button id="inn">Innings badlo</button><button id="new">Naya bowler</button></div>
+<details><summary>Players</summary><label>Striker<input data-f="striker.n"></label><label>Non-striker<input data-f="non.n"></label><label>Bowler<input data-f="bowler.n"></label><label>Agla batter<input data-f="next"></label><label>Agle batter ki photo<input type="file" accept="image/*" data-img="player"></label></details>
+<details><summary>Screen aur ads</summary><button data-scr="player">Player card dikhao</button><button data-scr="break">Break screen</button><button data-scr="">Live match par wapas</button><button id="ad">Ad on / off</button><label>Ad ki image<input type="file" accept="image/*" data-img="ad"></label></details>
+<details open><summary>Match setup aur live</summary><label>Tournament<input data-f="title"></label><label>Team 1<input data-f="teams.0"></label><label>Team 1 logo<input type="file" accept="image/*" data-img="logo0"></label><label>Team 2<input data-f="teams.1"></label><label>Team 2 logo<input type="file" accept="image/*" data-img="logo1"></label><label>Overs<input type="number" data-f="maxOvers"></label><select id="plat"><option value="facebook">Facebook</option><option value="youtube">YouTube</option></select><input id="key" type="password" placeholder="Stream key"><button id="live">Go live</button></details>
+<script>
+const $=i=>document.getElementById(i),all=s=>document.querySelectorAll(s),man=n=>({n,r:0,b:0});
+let S={title:'My Cricket Cup',teams:['Team A','Team B'],bat:0,runs:0,wkts:0,balls:0,maxOvers:20,target:0,striker:man('Batter 1'),non:man('Batter 2'),bowler:{n:'Bowler',r:0,w:0},next:'Batter 3',last:[],size:'l',screen:'',ad:false,flash:null};
+let past=[],live=false,q=Promise.resolve(),loaded=false;
+const k=location.hash.slice(1)||sessionStorage.ck||'';sessionStorage.ck=k;history.replaceState(null,'','/');
+async function api(o){
+  try{const r=await fetch('/api',{method:o?'POST':'GET',headers:{'X-Key':k,'Content-Type':'text/plain; charset=utf-8'},body:o&&JSON.stringify(o)});
+    if(!r.ok){$('st').textContent='Link galat hai ya doosra controller juda hai';return}
+    const m=await r.json();if(!o&&!loaded){loaded=true;if(m.state){S=m.state;show()}else push()}live=m.live;$('st').textContent='Camera juda hai'+(live?', LIVE':'')+(m.msg?'. '+m.msg:'');$('live').textContent=live?'Live band karo':'Go live';
+  }catch(e){$('st').textContent='Connection nahi hai'}
+}
+const send=o=>{const c=JSON.parse(JSON.stringify(o));q=q.then(()=>api(c))};
+function show(){
+  $('score').textContent=S.teams[S.bat]+' '+S.runs+'/'+S.wkts+' ('+Math.floor(S.balls/6)+'.'+S.balls%6+')';
+  $('who').textContent=S.striker.n+' * '+S.striker.r+' ('+S.striker.b+'), '+S.non.n+' '+S.non.r+' | '+S.bowler.n+' | '+S.last.join(' ');
+  all('[data-f]').forEach(e=>{if(e!==document.activeElement)e.value=e.dataset.f.split('.').reduce((o,p)=>o[p],S)});
+}
+const push=()=>{show();send({t:'state',state:S})};
+const save=()=>{past.push(JSON.stringify(S));if(past.length>60)past.shift()};
+const swap=()=>[S.striker,S.non]=[S.non,S.striker];
+function ball(c){
+  save();const extra=c==='Wd'||c==='Nb',bye=c==='Bye',wk=c==='W',n=Number(c)||(extra||bye?1:0);
+  S.runs+=n;S.last=[...S.last,c].slice(-6);
+  if(!bye)S.bowler.r+=n;
+  if(c!=='Wd')S.striker.b++;
+  if(!extra){S.balls++;if(!bye)S.striker.r+=n}
+  if(wk){S.wkts++;S.bowler.w++;S.striker=man(S.next);S.next='';S.screen=''}
+  if(c==='4'||c==='6'||wk)S.flash={text:wk?'WICKET!':c==='4'?'FOUR!':'SIX!',id:Date.now()};
+  if(!extra&&n%2)swap();
+  if(!extra&&S.balls%6===0)swap();
+  push();
+}
+for(const c of ['0','1','2','3','4','6','W','Wd','Nb','Bye']){const b=document.createElement('button');b.textContent=c;b.onclick=()=>ball(c);$('pad').append(b)}
+$('undo').onclick=()=>{if(past.length){S=JSON.parse(past.pop());push()}};
+$('swap').onclick=()=>{save();swap();push()};
+$('new').onclick=()=>{const n=prompt('Naye bowler ka naam');if(n){save();S.bowler={n,r:0,w:0};push()}};
+$('inn').onclick=()=>{if(!confirm('Innings badlein?'))return;save();Object.assign(S,{target:S.runs+1,bat:1-S.bat,runs:0,wkts:0,balls:0,last:[],striker:man('Batter 1'),non:man('Batter 2'),bowler:{n:'Bowler',r:0,w:0}});push()};
+$('ad').onclick=()=>{S.ad=!S.ad;push()};
+all('[data-scr]').forEach(b=>b.onclick=()=>{S.screen=b.dataset.scr;push()});
+all('[data-f]').forEach(e=>e.onchange=()=>{const p=e.dataset.f.split('.'),l=p.pop(),o=p.reduce((a,x)=>a[x],S);o[l]=e.type==='number'?Number(e.value):e.value;push()});
+all('[data-img]').forEach(e=>e.onchange=async()=>{if(!e.files[0])return;const b=await createImageBitmap(e.files[0]),s=Math.min(1,800/Math.max(b.width,b.height)),c=document.createElement('canvas');
+  c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);send({t:'img',n:e.dataset.img,d:c.toDataURL('image/webp',.85)})});
+$('live').onclick=()=>live?send({t:'stop'}):send({t:'go',platform:$('plat').value,key:$('key').value});
+show();api();setInterval(()=>api(),2000);
+</script>
